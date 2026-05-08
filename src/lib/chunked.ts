@@ -165,6 +165,16 @@ export async function runChunked(args: ChunkedRunArgs): Promise<ChunkedRunResult
     // NOTE: --prefix priming was tried earlier but caused Whisper to
     // hallucinate chunk N+1's leading segments (continuing the prefix
     // narrative instead of transcribing audio). Disabled.
+    // Per-chunk diarize: never pass --num_speakers. The diarizer is forced to
+    // find that many clusters even when only one person speaks in the chunk,
+    // so a single-speaker intro gets fake-split into two speakers (the chunk-1
+    // bug). Pass numSpeakers as a soft ceiling via --max_speakers instead;
+    // reconcileSpeakers enforces the exact total across chunks via its own
+    // numSpeakers cap. For global mode this whisper call has diarize="off"
+    // anyway — diarization runs separately in runDiarizeOnly with the exact
+    // count, where the full audio gives the diarizer enough data.
+    const perChunkMaxSpeakers =
+      diarizeMode === "per-chunk" ? (options.maxSpeakers ?? options.numSpeakers) : undefined;
     await runWhisper({
       audioPath: plan.audioPath,
       outputDir: chunksDir,
@@ -174,9 +184,8 @@ export async function runChunked(args: ChunkedRunArgs): Promise<ChunkedRunResult
       device: options.device,
       threads: options.threads,
       computeType: options.computeType,
-      numSpeakers: diarizeMode === "per-chunk" ? options.numSpeakers : undefined,
       minSpeakers: diarizeMode === "per-chunk" ? options.minSpeakers : undefined,
-      maxSpeakers: diarizeMode === "per-chunk" ? options.maxSpeakers : undefined,
+      maxSpeakers: perChunkMaxSpeakers,
       outputFormats: options.outputFormats,
     });
     processedThisRun += 1;

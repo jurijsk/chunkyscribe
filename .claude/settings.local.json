@@ -7,7 +7,8 @@
       "Bash(python)",
       "Bash(npx vp *)",
       "Bash(git stash *)",
-      "Bash(node --experimental-strip-types scripts/restitch-project.mjs \"projects/Writing Maintainable CSS\")"
+      "Bash(node --experimental-strip-types scripts/restitch-project.mjs \"projects/Writing Maintainable CSS\")",
+      "Bash(git check-ignore *)"
     ]
   }
 }

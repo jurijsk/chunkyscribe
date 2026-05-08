@@ -1,8 +1,24 @@
 # Dependencies
 node_modules/
 
-# Project-specific
+# Bundled binaries (yt-dlp.exe, ffmpeg.exe, faster-whisper-xxl.exe, models)
 tools/
-projects/
 
+# Build output
 dist/
+
+# Per-project: keep deliverables (project.yaml, transcripts, hand-authored
+# notes), drop bulk audio + temporary chunk/diarization state.
+projects/*/temp/
+projects/*/*.m4a
+projects/*/*.mp3
+projects/*/*.webm
+projects/*/*.opus
+projects/*/*.wav
+projects/*/*.aac
+projects/*/*.mp4
+projects/*/*.mkv
+projects/*/*.flac
+projects/*/*.ogg
+projects/2004 - Facilitating the Evolution of our Collective IQITC.AC2004-DougEngelbart
+projects/test_engelbart/

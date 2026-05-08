@@ -128,18 +128,24 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
   let metadata: YouTubeMetadata | undefined;
   let source: SourceMeta;
 
+  // Speakers map carried across all writeProjectMeta calls in this run so
+  // hand-edits in project.yaml (e.g. SPEAKER_00 → "Wes") survive resume.
+  let preservedSpeakers: SpeakersMeta | undefined;
+
   if (isUrl(options.input)) {
     metadata = await fetchMetadata(options.input);
     const projectName = options.projectName ?? metadata.title;
     projectDir = await ensureProjectDir(tools.projectsDir, projectName);
     // If a project.yaml exists in this folder we haven't loaded yet, merge now.
     if (!resolved.projectMeta) {
-      const { loadProjectMeta } = await import("./lib/project-meta.ts");
       const meta = await loadProjectMeta(projectDir);
       if (meta?.options) {
         options = mergeWithSavedOptions(options, meta.options);
         process.stdout.write(`> Loaded saved options from ${projectDir}\n`);
       }
+      preservedSpeakers = meta?.speakers;
+    } else {
+      preservedSpeakers = resolved.projectMeta.speakers;
     }
     source = {
       url: metadata.webpageUrl,
@@ -149,6 +155,7 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     await writeProjectMeta(projectDir, {
       createdAt,
       source,
+      speakers: preservedSpeakers,
       options: buildOptionsSnapshot(),
     });
     // Check whether a downloaded audio file is already in the project dir,
@@ -172,12 +179,14 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     const projectName = options.projectName ?? baseName;
     projectDir = await ensureProjectDir(tools.projectsDir, projectName);
     if (!resolved.projectMeta) {
-      const { loadProjectMeta } = await import("./lib/project-meta.ts");
       const meta = await loadProjectMeta(projectDir);
       if (meta?.options) {
         options = mergeWithSavedOptions(options, meta.options);
         process.stdout.write(`> Loaded saved options from ${projectDir}\n`);
       }
+      preservedSpeakers = meta?.speakers;
+    } else {
+      preservedSpeakers = resolved.projectMeta.speakers;
     }
     source = {
       path: audioPath,
@@ -186,6 +195,7 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     await writeProjectMeta(projectDir, {
       createdAt,
       source,
+      speakers: preservedSpeakers,
       options: buildOptionsSnapshot(),
     });
   }
@@ -219,6 +229,7 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     await writeProjectMeta(projectDir, {
       createdAt,
       source,
+      speakers: preservedSpeakers,
       options: buildOptionsSnapshot(),
       outputs: { audio: relativizeForMeta(projectDir, audioPath) },
     });
@@ -230,21 +241,16 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     };
   }
 
-  // Read any existing speakers map from project.yaml so we can substitute
-  // names into transcripts and preserve user edits across runs.
-  const existingMeta = resolved.projectMeta ?? (await loadProjectMeta(projectDir));
-  const existingSpeakers: SpeakersMeta | undefined = existingMeta?.speakers;
-
   if (options.chunked) {
     const chunkedResult = await runChunked({
       audioPath,
       projectDir,
       options,
-      speakers: existingSpeakers,
+      speakers: preservedSpeakers,
     });
     const mergedSpeakers = chunkedResult.canonicalSpeakers
-      ? mergeSpeakers(existingSpeakers, chunkedResult.canonicalSpeakers)
-      : existingSpeakers;
+      ? mergeSpeakers(preservedSpeakers, chunkedResult.canonicalSpeakers)
+      : preservedSpeakers;
     if (!chunkedResult.complete) {
       // More chunks pending — bail without stitching.
       await writeProjectMeta(projectDir, {
@@ -324,7 +330,7 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
         .filter((s) => s && s !== "UNKNOWN"),
     ),
   ).sort();
-  const mergedSpeakers = mergeSpeakers(existingSpeakers, detectedCanonicals);
+  const mergedSpeakers = mergeSpeakers(preservedSpeakers, detectedCanonicals);
 
   await writeFile(txtPath, formatSpeakerTxt(json, mergedSpeakers), "utf8");
   await writeFile(

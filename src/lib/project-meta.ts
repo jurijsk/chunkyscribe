@@ -50,7 +50,14 @@ export interface PipelineMeta {
 }
 
 /** Settings forwarded to faster-whisper-xxl. Keep these isolated so it's clear
- *  what's a passthrough vs what's our orchestration. */
+ *  what's a passthrough vs what's our orchestration.
+ *
+ *  Caveat: `numSpeakers` is intentionally NOT forwarded to whisper in
+ *  per-chunk diarize mode — see schema description and chunked.ts. We keep
+ *  it here so it's persisted, drives reconciliation cap, and feeds
+ *  --max_speakers as a soft ceiling. In global diarize mode it IS forwarded
+ *  to the one-shot diarization pass (where the full audio justifies the
+ *  exact-count hint). */
 export interface WhisperMeta {
   model?: string;
   language?: string;

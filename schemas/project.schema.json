@@ -5,10 +5,7 @@
   "description": "Per-project metadata + persisted CLI options for the video-to-text pipeline. Generated and rewritten by the CLI on every run; hand-edits below the auto-generated header are kept until the next run.",
   "type": "object",
   "additionalProperties": true,
-  "required": [
-    "created_at",
-    "source"
-  ],
+  "required": ["created_at", "source"],
   "properties": {
     "created_at": {
       "description": "ISO-8601 timestamp of the run that wrote this file (or the very first stub).",
@@ -22,9 +19,7 @@
         {
           "title": "URL source",
           "type": "object",
-          "required": [
-            "url"
-          ],
+          "required": ["url"],
           "properties": {
             "url": {
               "description": "Full YouTube (or other yt-dlp-supported) URL.",
@@ -46,9 +41,7 @@
         {
           "title": "Local file source",
           "type": "object",
-          "required": [
-            "path"
-          ],
+          "required": ["path"],
           "properties": {
             "path": {
               "description": "Absolute path to the audio/video file on disk.",
@@ -101,19 +94,12 @@
             "diarize_mode": {
               "description": "Where diarization runs in chunked mode. \"global\" runs once on full audio for stable speaker IDs (default). \"per-chunk\" runs inside each chunk and reconciles via the overlap region.",
               "type": "string",
-              "enum": [
-                "global",
-                "per-chunk"
-              ]
+              "enum": ["global", "per-chunk"]
             },
             "output_formats": {
               "description": "Comma-separated list of per-chunk + raw whisper formats. JSON is always emitted regardless. Allowed: json, srt, txt, vtt, tsv, lrc. Default: \"txt\".",
               "type": "string",
-              "examples": [
-                "txt",
-                "txt,srt",
-                "txt,srt,vtt"
-              ]
+              "examples": ["txt", "txt,srt", "txt,srt,vtt"]
             }
           }
         },
@@ -139,27 +125,20 @@
             "language": {
               "description": "ISO 639-1 language code (e.g. \"en\"). Auto-detected on the first chunk and cached if omitted.",
               "type": "string",
-              "examples": [
-                "en",
-                "fr",
-                "de",
-                "es",
-                "ja",
-                "zh"
-              ]
+              "examples": ["en", "fr", "de", "es", "ja", "zh"]
             },
             "num_speakers": {
-              "description": "Hint when speaker count is exactly known. Most accurate when set.",
+              "description": "Known total speaker count across the recording. NOTE: this value is intentionally NOT passed to whisper in per-chunk diarize mode — forcing whisper to find exactly N clusters in a 60s chunk causes single-speaker chunks (e.g. a host's monologue intro) to be fake-split into N speakers. Instead we use this number ourselves to (a) cap canonical speakers in our cross-chunk reconciliation and (b) pass it as --max_speakers to whisper as a soft ceiling. In global diarize mode, where one diarization pass runs on the full audio, this IS forwarded as --num_speakers because the full clip gives the diarizer enough data.",
               "type": "integer",
               "minimum": 1
             },
             "min_speakers": {
-              "description": "Lower bound on speaker count. Ignored if num_speakers is set.",
+              "description": "Lower bound on speaker count, forwarded to whisper as --min_speakers. Ignored if num_speakers is set in global diarize mode.",
               "type": "integer",
               "minimum": 1
             },
             "max_speakers": {
-              "description": "Upper bound on speaker count. Ignored if num_speakers is set.",
+              "description": "Upper bound on speaker count, forwarded to whisper as --max_speakers. In per-chunk diarize mode, falls back to num_speakers when this isn't set so the diarizer never over-splits.",
               "type": "integer",
               "minimum": 1
             },
@@ -170,11 +149,7 @@
             "device": {
               "description": "Force a transcription device. \"auto\" picks CUDA when nvidia-smi reports a GPU, else CPU.",
               "type": "string",
-              "enum": [
-                "auto",
-                "cpu",
-                "cuda"
-              ]
+              "enum": ["auto", "cpu", "cuda"]
             },
             "threads": {
               "description": "Cap CPU threads for transcription. Default: min(cores, 4). Set 1 or 2 to keep the system responsive.",
@@ -200,21 +175,12 @@
             "diarize": {
               "description": "Diarization backend. \"reverb_v2\" is bundled and works fully offline. \"pyannote_v3.1\" is more accurate but downloads a separate model on first use.",
               "type": "string",
-              "enum": [
-                "pyannote_v3.0",
-                "pyannote_v3.1",
-                "reverb_v1",
-                "reverb_v2"
-              ]
+              "enum": ["pyannote_v3.0", "pyannote_v3.1", "reverb_v1", "reverb_v2"]
             },
             "diarize_device": {
               "description": "Force a device for the diarization step.",
               "type": "string",
-              "enum": [
-                "auto",
-                "cpu",
-                "cuda"
-              ]
+              "enum": ["auto", "cpu", "cuda"]
             }
           }
         }

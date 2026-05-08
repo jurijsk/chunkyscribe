@@ -12,11 +12,14 @@ export interface ResetResult {
  * Keeps:
  *  - source audio (e.g. `<title>.m4a` in the project root)
  *  - audio splits (`temp/chunks/*.m4a`)
- *  - diarization output (`temp/diarize.*`)
+ *  - global diarization output (`temp/diarize.*`) — full-audio one-shot
  *  - `project.yaml`
  *
  * Deletes:
  *  - per-chunk transcripts: `temp/chunks/*.json`, `*.srt`, `*.txt`, `*.vtt`, `*.tsv`, `*.lrc`
+ *  - per-chunk diarize dumps: `temp/chunks/*_diarize_*_dump.txt` — these hold
+ *    the per-chunk speaker labels; without wiping them a re-run could
+ *    accidentally inject stale labels if whisper skipped re-diarizing.
  *  - project-root final outputs whose basename matches `audioBaseName` and ends in
  *    `.json`, `.srt`, `.txt`, `.vtt`, `.tsv`, `.lrc`, `.speakers.txt`, `.speakers.md`
  */
@@ -26,11 +29,13 @@ export async function resetTranscripts(
 ): Promise<ResetResult> {
   const deleted: string[] = [];
 
-  // Per-chunk transcripts under temp/chunks/.
+  // Per-chunk transcripts and per-chunk diarize dumps under temp/chunks/.
   const chunksDir = path.join(projectDir, "temp", "chunks");
   if (existsSync(chunksDir)) {
     for (const name of await readdir(chunksDir)) {
-      if (/^\d+\.(json|srt|txt|vtt|tsv|lrc)$/i.test(name)) {
+      const isTranscript = /^\d+\.(json|srt|txt|vtt|tsv|lrc)$/i.test(name);
+      const isDiarizeDump = /^\d+\..+_diarize_.+_dump\.txt$/i.test(name);
+      if (isTranscript || isDiarizeDump) {
         const full = path.join(chunksDir, name);
         await rm(full);
         deleted.push(full);
