@@ -25,6 +25,15 @@ vp pack                                                     # build dist/cli.mjs
 .\transcribe.cmd "https://www.youtube.com/watch?v=..."      # or a local file
 ```
 
+The first time you run the CLI, it audits `tools/` for required binaries
+(`yt-dlp.exe`, `ffmpeg.exe`, `faster-whisper-xxl.exe`). Anything missing is
+reported with a download URL, and you're prompted to install. `yt-dlp.exe`
+is fetched directly. `ffmpeg.exe` and `faster-whisper-xxl.exe` ship as
+archives — the prompt prints exact extraction instructions. Run
+`chunkyscribe --setup` any time to re-audit and (re-)install. Use
+`--skip-tools-check` if you've put the binaries elsewhere on PATH and
+symlinked them in.
+
 That creates `projects/<title>/` with the audio, the chunks, and the final
 `.transcript.txt` / `.transcript.md`. While transcription is running, an
 `.transcript.in-progress.{txt,md,json}` is rewritten after every chunk so you

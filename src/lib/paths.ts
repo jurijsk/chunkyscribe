@@ -3,26 +3,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
- * Resolves the project root by walking up from this file until a directory
- * containing `tools/whisper/faster-whisper-xxl.exe` is found.
- *
- * Works for both `src/lib/paths.ts` (dev) and `dist/cli.mjs` (built) because
- * neither location is more than three levels deep from the repo root.
+ * Resolve the project root by walking up from this file until a directory
+ * containing `package.json` is found. We anchor on `package.json` (not on a
+ * tools/ binary) so that `resolveToolPaths()` works on a fresh clone too —
+ * the setup flow needs to compute paths *before* the binaries exist.
  */
 export function findProjectRoot(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
   let dir = here;
-  for (let i = 0; i < 6; i++) {
-    if (existsSync(path.join(dir, "tools", "whisper", "faster-whisper-xxl.exe"))) {
-      return dir;
-    }
+  for (let i = 0; i < 8; i++) {
+    if (existsSync(path.join(dir, "package.json"))) return dir;
     const parent = path.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
-  throw new Error(
-    `Could not locate project root from ${here} (looking for tools/whisper/faster-whisper-xxl.exe).`,
-  );
+  throw new Error(`Could not locate project root from ${here} (no package.json found above).`);
 }
 
 export interface ToolPaths {

@@ -1,9 +1,12 @@
 #!/usr/bin/env node
+import readline from "node:readline";
 import { parseArgs } from "node:util";
 
 import { transcribe } from "./index.ts";
 import { NEW_PROJECT_DEFAULTS, pickOrCreateProject } from "./lib/interactive.ts";
 import { resolveToolPaths } from "./lib/paths.ts";
+import { checkTools, formatMissingReport } from "./lib/tools-check.ts";
+import { formatInstallReport, installTools } from "./lib/tools-install.ts";
 import type {
   ComputeType,
   Device,
@@ -68,6 +71,10 @@ Other:
                            Re-run without the flag (same URL) to transcribe;
                            yt-dlp skips the existing audio.
   --skip-estimate          Don't print the runtime estimate at the start.
+  --setup                  Audit tools/ and (re-)install any missing third-party
+                           binaries. Runs setup-only and exits without transcribing.
+  --skip-tools-check       Skip the startup tools/ audit. Use if you've installed
+                           binaries elsewhere on PATH or symlinked them.
   -h, --help               Show this help.
 `;
 
@@ -92,6 +99,8 @@ interface CliArgs {
   "chunk-overlap"?: string;
   chunks?: string;
   "diarize-mode"?: string;
+  setup?: boolean;
+  "skip-tools-check"?: boolean;
   reset?: boolean;
   "output-formats"?: string;
 }
@@ -175,6 +184,8 @@ async function main(): Promise<void> {
       "diarize-mode": { type: "string" },
       reset: { type: "boolean" },
       "output-formats": { type: "string" },
+      setup: { type: "boolean" },
+      "skip-tools-check": { type: "boolean" },
     },
   });
   const args = values as CliArgs;
@@ -182,6 +193,35 @@ async function main(): Promise<void> {
   if (args.help) {
     process.stdout.write(HELP);
     process.exit(0);
+  }
+
+  // Setup-only path: audit + install + exit.
+  if (args.setup === true) {
+    await runSetupFlow({ assumeYes: true });
+    process.exit(0);
+  }
+
+  // Pre-run audit. If anything is missing, ask the user before doing
+  // anything else (no point downloading audio if whisper isn't installed).
+  if (args["skip-tools-check"] !== true) {
+    const audit = checkTools();
+    if (audit.missing.length > 0) {
+      process.stdout.write(`\n${formatMissingReport(audit)}\n`);
+      const proceed = await promptYesNo("Install the missing tools now?", true);
+      if (!proceed) {
+        process.stderr.write(
+          "Aborting. Run `chunkyscribe --setup` later, or `--skip-tools-check` if you've installed them elsewhere.\n",
+        );
+        process.exit(1);
+      }
+      const ok = await runSetupFlow({ assumeYes: true });
+      if (!ok) {
+        process.stderr.write(
+          "\nSome tools are still missing. Re-run after completing the manual steps above.\n",
+        );
+        process.exit(1);
+      }
+    }
   }
   let interactiveDefaults: Partial<TranscribeOptions> | undefined;
   let interactiveProjectName: string | undefined;
@@ -257,6 +297,52 @@ async function main(): Promise<void> {
     process.stdout.write(`  Audio       : ${result.audioPath}\n`);
     process.stdout.write("\nTo transcribe, re-run the same command without --download-only.\n");
   }
+}
+
+/**
+ * Run the audit + install + retry-audit cycle. Returns `true` when every
+ * required tool is present after the cycle, `false` when something still
+ * needs manual action. Always reports per-tool outcomes to stdout.
+ */
+async function runSetupFlow(opts: { assumeYes: boolean }): Promise<boolean> {
+  void opts;
+  const audit = checkTools();
+  if (audit.missing.length === 0) {
+    process.stdout.write(`\nAll required tools are present in ${audit.toolsDir}.\n`);
+    return true;
+  }
+  process.stdout.write(`\n${formatMissingReport(audit)}\n`);
+  process.stdout.write(`Starting setup. Tools dir: ${audit.toolsDir}\n`);
+  const results = await installTools(audit.missing);
+  process.stdout.write(`\n${formatInstallReport(results)}\n`);
+
+  // Re-audit so we don't claim success on a half-finished install.
+  const post = checkTools();
+  if (post.missing.length === 0) {
+    process.stdout.write(`\n✔ All required tools are now installed.\n`);
+    return true;
+  }
+  process.stdout.write(
+    `\n${post.missing.length} tool(s) still missing after this run — see instructions above.\n`,
+  );
+  return false;
+}
+
+/**
+ * Minimal y/n prompt. Defaults to `defaultYes` on empty input. Reads from
+ * stdin via `readline`, mirrors the style of lib/interactive.ts.
+ */
+function promptYesNo(question: string, defaultYes: boolean): Promise<boolean> {
+  const suffix = defaultYes ? "[Y/n]" : "[y/N]";
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => {
+    rl.question(`${question} ${suffix} `, (answer) => {
+      rl.close();
+      const trimmed = answer.trim().toLowerCase();
+      if (trimmed === "") return resolve(defaultYes);
+      resolve(trimmed === "y" || trimmed === "yes");
+    });
+  });
 }
 
 main().catch((err: unknown) => {
