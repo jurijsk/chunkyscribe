@@ -1,4 +1,4 @@
-# video-to-text
+# chunkyscribe
 
 YouTube URL or local audio file → **speaker-labeled, named-speaker, resumable
 transcript** in `.txt` + `.md`. A thin TypeScript shell around `yt-dlp` and
@@ -87,7 +87,7 @@ faster-whisper-xxl. Run `node dist/cli.mjs --help` for the full flag list.
 ## Programmatic API
 
 ```ts
-import { transcribe } from "video-to-text";
+import { transcribe } from "chunkyscribe";
 
 const result = await transcribe({
   input: "https://www.youtube.com/watch?v=...",

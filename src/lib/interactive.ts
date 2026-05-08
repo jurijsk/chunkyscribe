@@ -61,7 +61,7 @@ export async function pickOrCreateProject(projectsDir: string): Promise<PickResu
   });
   try {
     const projects = await listProjects(projectsDir);
-    process.stdout.write("\n=== video-to-text ===\n\n");
+    process.stdout.write("\n=== chunkyscribe ===\n\n");
 
     if (projects.length === 0) {
       process.stdout.write("No projects yet. Let's start a new one.\n\n");

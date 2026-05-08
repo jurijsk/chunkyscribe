@@ -1,24 +1,24 @@
 {
-  "name": "video-to-text",
+  "name": "chunkyscribe",
   "version": "0.0.0",
-  "description": "Transcribe YouTube URLs and local audio/video files with speaker separation.",
-  "homepage": "https://github.com/author/library#readme",
+  "description": "Speaker-labeled, named-speaker, resumable transcripts from YouTube URLs or local audio. A thin TypeScript shell over yt-dlp + faster-whisper-xxl that adds chunked resume, cross-chunk speaker reconciliation, and YAML-driven speaker naming.",
+  "homepage": "https://github.com/jurijsk/chunkyscribe#readme",
   "bugs": {
-    "url": "https://github.com/author/library/issues"
+    "url": "https://github.com/jurijsk/chunkyscribe/issues"
   },
   "license": "MIT",
-  "author": "Author Name <author.name@mail.com>",
+  "author": "Jurijs Kovzels",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/author/library.git"
+    "url": "git+https://github.com/jurijsk/chunkyscribe.git"
+  },
+  "bin": {
+    "chunkyscribe": "./dist/cli.mjs"
   },
   "files": [
     "dist"
   ],
   "type": "module",
-  "bin": {
-    "video-to-text": "./dist/cli.mjs"
-  },
   "exports": {
     ".": "./dist/index.mjs",
     "./cli": "./dist/cli.mjs",

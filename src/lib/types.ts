@@ -1,5 +1,5 @@
 /**
- * Shared types for the video-to-text pipeline.
+ * Shared types for the chunkyscribe pipeline.
  *
  * The JSON shape mirrors what `faster-whisper-xxl.exe` writes when run with
  * `-f json` and (optionally) `--diarize`. With diarization enabled, segments

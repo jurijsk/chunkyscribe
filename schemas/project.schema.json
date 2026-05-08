@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://video-to-text.local/schemas/project.schema.json",
-  "title": "video-to-text project.yaml",
-  "description": "Per-project metadata + persisted CLI options for the video-to-text pipeline. Generated and rewritten by the CLI on every run; hand-edits below the auto-generated header are kept until the next run.",
+  "$id": "https://chunkyscribe.local/schemas/project.schema.json",
+  "title": "chunkyscribe project.yaml",
+  "description": "Per-project metadata + persisted CLI options for the chunkyscribe pipeline. Generated and rewritten by the CLI on every run; hand-edits below the auto-generated header are kept until the next run.",
   "type": "object",
   "additionalProperties": true,
   "required": ["created_at", "source"],

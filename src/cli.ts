@@ -13,10 +13,10 @@ import type {
 } from "./lib/types.ts";
 
 const HELP = `\
-video-to-text — transcribe a YouTube URL or local audio/video file with speaker separation
+chunkyscribe — transcribe a YouTube URL or local audio/video file with speaker separation
 
 Usage:
-  video-to-text <url-or-file-or-project> [options]
+  chunkyscribe <url-or-file-or-project> [options]
 
 Positional: a YouTube URL, a local audio/video file, OR an existing
 project name (a folder under projects/ with a project.yaml). When you

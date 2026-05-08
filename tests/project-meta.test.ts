@@ -43,7 +43,7 @@ describe("renderProjectYaml", () => {
     const yaml = renderProjectYaml({
       createdAt: "2026-05-08T00:00:00Z",
       source: {
-        path: "C:\\polygon\\OTHER\\video-to-text\\projects\\foo\\foo.mp4",
+        path: "C:\\polygon\\chunkyscribe\\projects\\foo\\foo.mp4",
         title: "foo",
       },
       options: { whisper: { model: "medium", diarize: "reverb_v2" } },
