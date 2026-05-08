@@ -31,11 +31,7 @@ export interface TranscriptJson {
   segments: TranscriptSegment[];
 }
 
-export type DiarizeBackend =
-  | "pyannote_v3.0"
-  | "pyannote_v3.1"
-  | "reverb_v1"
-  | "reverb_v2";
+export type DiarizeBackend = "pyannote_v3.0" | "pyannote_v3.1" | "reverb_v1" | "reverb_v2";
 
 export type WhisperModel =
   | "tiny"

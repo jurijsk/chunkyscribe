@@ -64,11 +64,9 @@ const MODEL_LOAD_SECONDS: Record<string, number> = {
 /** Probe whether nvidia-smi reports any GPU. Resolves false on any error. */
 export function detectCuda(): Promise<boolean> {
   return new Promise((resolve) => {
-    const child = spawn(
-      "nvidia-smi",
-      ["--query-gpu=name", "--format=csv,noheader"],
-      { stdio: ["ignore", "pipe", "ignore"] },
-    );
+    const child = spawn("nvidia-smi", ["--query-gpu=name", "--format=csv,noheader"], {
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => {
       output += chunk.toString("utf8");

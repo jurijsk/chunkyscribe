@@ -19,8 +19,18 @@ const NEW_PROJECT_DEFAULTS: Partial<TranscribeOptions> = {
 };
 
 const MEDIA_EXTS = new Set([
-  ".mp3", ".m4a", ".wav", ".flac", ".ogg", ".opus", ".aac",
-  ".mp4", ".mkv", ".webm", ".mov", ".avi",
+  ".mp3",
+  ".m4a",
+  ".wav",
+  ".flac",
+  ".ogg",
+  ".opus",
+  ".aac",
+  ".mp4",
+  ".mkv",
+  ".webm",
+  ".mov",
+  ".avi",
 ]);
 
 interface PickResult {
@@ -78,10 +88,7 @@ export async function pickOrCreateProject(projectsDir: string): Promise<PickResu
 }
 
 /** New-project sub-flow: URL or name (with file drop). */
-async function newProjectFlow(
-  rl: readline.Interface,
-  projectsDir: string,
-): Promise<PickResult> {
+async function newProjectFlow(rl: readline.Interface, projectsDir: string): Promise<PickResult> {
   process.stdout.write(
     "Source for the new project — paste a URL, or just type a name to use a local file:\n",
   );
@@ -97,9 +104,7 @@ async function newProjectFlow(
   const projectDir = path.join(projectsDir, raw);
   await mkdir(projectDir, { recursive: true });
   process.stdout.write(`\nCreated: ${projectDir}\n`);
-  process.stdout.write(
-    `Drop your audio/video file into that folder, then come back here.\n`,
-  );
+  process.stdout.write(`Drop your audio/video file into that folder, then come back here.\n`);
 
   for (let attempt = 0; attempt < 3; attempt++) {
     await rl.question("Press Enter when the file is in place… ");

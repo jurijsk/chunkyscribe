@@ -79,10 +79,7 @@ export async function fetchMetadata(url: string): Promise<YouTubeMetadata> {
  * re-encoding when the source is already AAC, falling back to ffmpeg when
  * extraction is required).
  */
-export async function downloadAudio(
-  url: string,
-  destDir: string,
-): Promise<DownloadResult> {
+export async function downloadAudio(url: string, destDir: string): Promise<DownloadResult> {
   const metadata = await fetchMetadata(url);
   const outputTemplate = path.join(destDir, "%(title)s.%(ext)s");
 

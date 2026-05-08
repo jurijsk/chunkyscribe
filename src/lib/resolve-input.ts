@@ -35,11 +35,9 @@ export async function resolveInput(
   const candidateProjectDir = path.join(projectsDir, positional);
   const meta = await loadProjectMeta(candidateProjectDir);
   if (meta) {
-    const src = meta.source as Record<string, unknown>;
+    const src = meta.source as unknown as Record<string, unknown>;
     const input =
-      typeof src.url === "string" ? src.url
-      : typeof src.path === "string" ? src.path
-      : positional;
+      typeof src.url === "string" ? src.url : typeof src.path === "string" ? src.path : positional;
     return {
       input,
       kind: "project",
@@ -78,15 +76,15 @@ export function mergeWithSavedOptions(
   saved: _PM["options"] | undefined,
 ): TranscribeOptions {
   // Saved options may be nested (pipeline/whisper) or legacy flat. Flatten.
-  const flat = flattenSavedOptions(saved) as
-    | Record<string, unknown>
-    | undefined;
+  const flat = flattenSavedOptions(saved) as Record<string, unknown> | undefined;
   if (!flat) return cli;
   return {
     ...cli,
     projectName: cli.projectName ?? (flat.projectName as string | undefined),
     model: (cli.model ?? (flat.model as WhisperModel | undefined)) as WhisperModel | undefined,
-    diarize: (cli.diarize ?? (flat.diarize as DiarizeBackend | undefined)) as DiarizeBackend | undefined,
+    diarize: (cli.diarize ?? (flat.diarize as DiarizeBackend | undefined)) as
+      | DiarizeBackend
+      | undefined,
     language: cli.language ?? (flat.language as string | undefined),
     numSpeakers: cli.numSpeakers ?? (flat.numSpeakers as number | undefined),
     minSpeakers: cli.minSpeakers ?? (flat.minSpeakers as number | undefined),
@@ -94,12 +92,17 @@ export function mergeWithSavedOptions(
     speakerLabel: cli.speakerLabel ?? (flat.speakerLabel as string | undefined),
     device: (cli.device ?? (flat.device as Device | undefined)) as Device | undefined,
     threads: cli.threads ?? (flat.threads as number | undefined),
-    computeType: (cli.computeType ?? (flat.computeType as ComputeType | undefined)) as ComputeType | undefined,
-    diarizeDevice: (cli.diarizeDevice ?? (flat.diarizeDevice as Device | undefined)) as Device | undefined,
+    computeType: (cli.computeType ?? (flat.computeType as ComputeType | undefined)) as
+      | ComputeType
+      | undefined,
+    diarizeDevice: (cli.diarizeDevice ?? (flat.diarizeDevice as Device | undefined)) as
+      | Device
+      | undefined,
     chunked: cli.chunked ?? (flat.chunked as boolean | undefined),
     chunkSeconds: cli.chunkSeconds ?? (flat.chunkSeconds as number | undefined),
     chunkOverlap: cli.chunkOverlap ?? (flat.chunkOverlap as number | undefined),
-    outputFormats: cli.outputFormats ?? (flat.outputFormats as TranscribeOptions["outputFormats"] | undefined),
+    outputFormats:
+      cli.outputFormats ?? (flat.outputFormats as TranscribeOptions["outputFormats"] | undefined),
     diarizeMode: (cli.diarizeMode ?? (flat.diarizeMode as "global" | "per-chunk" | undefined)) as
       | "global"
       | "per-chunk"

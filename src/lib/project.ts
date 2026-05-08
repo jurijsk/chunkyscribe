@@ -20,10 +20,7 @@ export function slugify(input: string): string {
   return cleaned || "untitled";
 }
 
-export async function ensureProjectDir(
-  projectsDir: string,
-  name: string,
-): Promise<string> {
+export async function ensureProjectDir(projectsDir: string, name: string): Promise<string> {
   const slug = slugify(name);
   const dir = path.join(projectsDir, slug);
   await mkdir(dir, { recursive: true });

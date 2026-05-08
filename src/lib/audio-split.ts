@@ -37,9 +37,7 @@ export function planChunks(args: PlanChunksArgs): ChunkPlan[] {
     throw new Error(`chunkSeconds must be > 0, got ${chunkSeconds}`);
   }
   if (chunkOverlap < 0 || chunkOverlap >= chunkSeconds) {
-    throw new Error(
-      `chunkOverlap must be in [0, chunkSeconds), got ${chunkOverlap}`,
-    );
+    throw new Error(`chunkOverlap must be in [0, chunkSeconds), got ${chunkOverlap}`);
   }
   const step = chunkSeconds - chunkOverlap;
   const ext = args.extension ?? "m4a";

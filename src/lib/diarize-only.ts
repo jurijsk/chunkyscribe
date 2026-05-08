@@ -121,18 +121,21 @@ export function parseRttm(text: string): SpeakerTurn[] {
  */
 export function parseDiarizeJson(text: string): SpeakerTurn[] {
   const data = JSON.parse(text) as unknown;
-  const candidates: unknown[] =
-    Array.isArray(data) ? data
-    : isObj(data) && Array.isArray((data as { segments?: unknown }).segments) ? (data as { segments: unknown[] }).segments
-    : isObj(data) && Array.isArray((data as { turns?: unknown }).turns) ? (data as { turns: unknown[] }).turns
-    : [];
+  const candidates: unknown[] = Array.isArray(data)
+    ? data
+    : isObj(data) && Array.isArray((data as { segments?: unknown }).segments)
+      ? (data as { segments: unknown[] }).segments
+      : isObj(data) && Array.isArray((data as { turns?: unknown }).turns)
+        ? (data as { turns: unknown[] }).turns
+        : [];
   const turns: SpeakerTurn[] = [];
   for (const item of candidates) {
     if (!isObj(item)) continue;
     const start = Number((item as { start?: unknown }).start);
     const end = Number((item as { end?: unknown }).end);
-    const speaker =
-      String((item as { speaker?: unknown }).speaker ?? (item as { label?: unknown }).label ?? "SPEAKER_UNKNOWN");
+    const rawSpeaker =
+      (item as { speaker?: unknown }).speaker ?? (item as { label?: unknown }).label;
+    const speaker = typeof rawSpeaker === "string" ? rawSpeaker : "SPEAKER_UNKNOWN";
     if (Number.isFinite(start) && Number.isFinite(end)) {
       turns.push({ speaker, start, end });
     }
@@ -147,7 +150,7 @@ function isObj(v: unknown): v is Record<string, unknown> {
 /** Read and parse a diarization file (RTTM or JSON, by extension/content). */
 export async function readDiarizeFile(filePath: string): Promise<SpeakerTurn[]> {
   const text = await readFile(filePath, "utf8");
-  if (/^\s*[\[{]/.test(text)) return parseDiarizeJson(text);
+  if (/^\s*[[{]/.test(text)) return parseDiarizeJson(text);
   return parseRttm(text);
 }
 
@@ -254,4 +257,3 @@ export async function findExistingDiarizeFile(
     .sort((a, b) => b.score - a.score);
   return matches[0] ? path.join(dir, matches[0].name) : undefined;
 }
-

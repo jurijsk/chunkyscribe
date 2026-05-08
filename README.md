@@ -1,178 +1,88 @@
 # video-to-text
 
-Transcribe a YouTube URL or a local audio/video file to a **speaker-labeled
-transcript** (`.txt` + `.md`) using `yt-dlp` and Purfview's standalone
-[Faster-Whisper-XXL](https://github.com/Purfview/whisper-standalone-win) with
-diarization.
+YouTube URL or local audio file → **speaker-labeled, named-speaker, resumable
+transcript** in `.txt` + `.md`. A thin TypeScript shell around `yt-dlp` and
+[Faster-Whisper-XXL](https://github.com/Purfview/whisper-standalone-win) that
+fixes the things that hurt when you use them directly.
 
-Logic lives in TypeScript under `src/`. The bundled tools (`yt-dlp.exe`,
-`ffmpeg.exe`, `faster-whisper-xxl.exe`) live under `tools/` and are gitignored.
+## Why use this instead of raw whisper?
 
-## Resuming a project
-
-Once a project has been started, all CLI options are persisted in its
-`project.yaml`. To resume, you only need the project name (the folder
-under `projects/`):
-
-```bash
-.\transcribe.cmd "Writing Maintainable CSS"
-```
-
-The CLI reads `projects/Writing Maintainable CSS/project.yaml`, picks
-up the source URL/path and all the saved options (model, threads,
-diarize-mode, language, etc.), and continues from where the prior run
-left off (skipping any chunks that already have a `.json` on disk and
-reusing the cached diarization).
-
-Any flags you also pass on the command line override the saved values
-for that one run. Re-running with just the URL/file path also picks up
-the saved options if a `project.yaml` exists.
+| Problem with raw whisper                                                                                      | What this adds                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **No resume.** Crash at minute 47 of a 50-min file → start over.                                              | Chunked mode: 60s overlapping pieces, each saved as it finishes. Re-run the same command, pick up where you left off.                                                                                                                     |
+| **Diarization is per-clip.** Run twice, get different speaker IDs.                                            | Per-chunk diarization is reconciled across seams via the overlap region; canonical labels are stable end-to-end.                                                                                                                          |
+| **`SPEAKER_00` everywhere.** No way to map to real names.                                                     | Edit `speakers:` in `project.yaml` (`SPEAKER_00: Wes`) — names land in the next render of `.txt` and `.md`.                                                                                                                               |
+| **Forced speaker count splits monologues.** `--num_speakers 2` on a 60s host intro creates two fake clusters. | We never pass `--num_speakers` to per-chunk diarize; we use it as a `--max_speakers` ceiling, and enforce the exact total in our own reconciliation.                                                                                      |
+| **Chunk seams duplicate or drop content.** Naive concat repeats words; naive trim loses sentences.            | Word-level prefix dedup at every seam (matches "And what I mean by this is writing good CSS" once across chunks 8↔9), and the chunk boundary tracks the _next_ chunk's first transcribed word so VAD-trimmed silence doesn't eat content. |
+| **No source intake.** You bring the audio.                                                                    | Paste a YouTube URL — `yt-dlp` pulls the audio, project folder is auto-created.                                                                                                                                                           |
+| **No persistence.** Flags live in your shell history.                                                         | All options persist in the project's `project.yaml`; resume with just the project name.                                                                                                                                                   |
 
 ## Quickstart (Windows)
 
-```bash
-vp install              # install node_modules (first time only)
-vp pack                 # build dist/cli.mjs
-.\transcribe.cmd "https://www.youtube.com/watch?v=..."
+```powershell
+vp install                                                  # first time only
+vp pack                                                     # build dist/cli.mjs
+.\transcribe.cmd "https://www.youtube.com/watch?v=..."      # or a local file
 ```
 
-A new folder is created under `projects/<video-title>/` containing:
+That creates `projects/<title>/` with the audio, the chunks, and the final
+`.transcript.txt` / `.transcript.md`. While transcription is running, an
+`.transcript.in-progress.{txt,md,json}` is rewritten after every chunk so you
+can read along.
 
-- `project.yaml` — source link/path, model + diarize settings, detected speaker
-  count, and relative paths to all outputs. Written as soon as the folder is
-  created, so the source URL is captured even if a later step fails.
-- the downloaded audio (URL inputs only) and raw Whisper outputs (`.json`,
-  `.srt`, `.txt`)
-- `<basename>.transcript.txt` — clean speaker-labeled transcript
-- `<basename>.transcript.md` — same content as Markdown, with metadata header
-- `<basename>.transcript.json` — stitched JSON (chunked mode only)
-- `<basename>.transcript.in-progress.{json,txt,md}` — partial transcript
-  written after each chunk in chunked mode. Open it any time to see
-  what's been transcribed so far. Auto-deleted on completion.
+To resume a project, just pass its folder name:
 
-You can also point it at a local file:
-
-```bash
-.\transcribe.cmd "C:\path\to\interview.mp4"
+```powershell
+.\transcribe.cmd "Writing Maintainable CSS"
 ```
 
-## Runtime estimate
+It reads `project.yaml`, reuses the audio + transcribed chunks, and picks up
+the remaining work.
 
-Before transcription starts, the CLI prints a rough estimate based on audio
-length, model size, and detected device (CUDA via `nvidia-smi`, else CPU):
+## Naming the speakers
 
-```
-Runtime estimate (rough — your hardware may vary):
-  Audio length:    50:00
-  Device:          CPU
-  Model load:      ~0:20
-  Transcription:   40:00 – 1:40:00
-  Diarization:     2:30 – 7:30
-  ─────
-  Estimated total: 42:50 – 1:47:50
+After the first run, `project.yaml` gets a placeholder map:
+
+```yaml
+speakers:
+  SPEAKER_00: SPEAKER_00
+  SPEAKER_01: SPEAKER_01
 ```
 
-Ctrl-C if it's too long. Pass `--skip-estimate` to suppress.
+Edit the values (`SPEAKER_00: Wes`, `SPEAKER_01: Scott`) and re-run — names
+appear in `.txt` and `.md`. Edits survive future runs. _"First to speak ⇒
+`SPEAKER_00`"_ holds for typical podcast/interview audio; flip the map if
+your file opens with a guest.
+
+## Chunked mode (the default for long audio)
+
+Long audio splits into overlapping pieces under `temp/chunks/`. Each chunk is
+transcribed independently to JSON. After the last one, results are stitched
+into a single transcript with seams cleaned up. Re-running skips any chunk
+whose JSON exists.
+
+```powershell
+.\transcribe.cmd --chunked --chunk-seconds 60 --chunk-overlap 5 "URL"
+```
+
+Two diarization modes (in `project.yaml` or via `--diarize-mode`):
+
+- **`global`** _(default)_ — one diarization pass on the full audio before
+  any transcription. Best speaker quality. Costs 5–15% of audio length up
+  front.
+- **`per-chunk`** — diarize inside each chunk, reconcile across seams. No
+  upfront wait, but quality depends on overlap evidence; reach for `global`
+  when you can.
 
 ## Resource throttling
 
-To keep the machine responsive while transcription runs, use:
-
-```bash
-.\transcribe.cmd --threads 2 --compute-type int8 "https://..."
+```powershell
+.\transcribe.cmd --threads 2 --compute-type int8 "URL"      # barely touch CPU
+.\transcribe.cmd --device cuda --compute-type float16 "URL" # GPU sweet spot
 ```
 
-| Flag                                 | Effect                                                                 |
-|--------------------------------------|------------------------------------------------------------------------|
-| `--device <auto\|cpu\|cuda>`         | Force device for transcription. Default: auto.                         |
-| `--threads <n>`                      | Cap CPU threads. Default: `min(cores, 4)`. Try `2` to barely touch CPU.|
-| `--compute-type <int8\|float16\|…>`  | Quantization. `int8` is much faster on CPU with mild accuracy loss.    |
-| `--diarize-device <auto\|cpu\|cuda>` | Force diarization device.                                              |
-
-Quick recipes:
-
-- **Don't pin my CPU**: `--threads 2 --compute-type int8`
-- **GPU sweet spot**: `--device cuda --compute-type float16`
-- **Pure CPU even if a GPU is around**: `--device cpu --diarize-device cpu`
-
-## Chunked mode (resumable, slow-CPU friendly)
-
-For long videos on slow machines, transcribe in pieces with on-disk
-state. Resume any time:
-
-```bash
-# 1. Pull audio + see the estimate.
-.\transcribe.cmd --download-only --num-speakers 2 "URL"
-
-# 2. Try one chunk to gauge speed/quality.
-.\transcribe.cmd --chunked --chunks one --num-speakers 2 "URL"
-
-# 3. Continue one at a time, or rip through everything remaining.
-.\transcribe.cmd --chunked --chunks one "URL"
-.\transcribe.cmd --chunked "URL"
-```
-
-How it works:
-
-- Audio is split into overlapping pieces (default 60 s, 5 s overlap)
-  saved under `projects/<title>/temp/chunks/0001.m4a`, etc.
-- Diarization runs **once** on the full audio (`--diarize_only`) so
-  speaker IDs stay consistent across chunks. The output lives at
-  `projects/<title>/temp/`.
-- Each chunk is transcribed independently to `0001.json` (with
-  word-level timestamps). Re-running skips any chunk whose JSON exists.
-- After the last chunk, results are stitched (overlap deduped at the
-  midpoint, timestamps re-based to global) and speakers are mapped
-  from the global diarization. Final outputs land in the project root.
-
-Flags: `--chunked`, `--chunk-seconds <n>`, `--chunk-overlap <n>`,
-`--chunks <one|all|N>` (default: `all`), `--diarize-mode <global|per-chunk>`
-(default: `global`).
-
-**`--diarize-mode global`** runs diarization once on the full audio (~5–15%
-of audio length) before any chunk transcription. Speaker IDs stay
-consistent end-to-end. Best for clean, robust output.
-
-**`--diarize-mode per-chunk`** skips the upfront pass: each chunk runs its
-own diarization, then a reconciliation step uses the 5 s overlap region
-between adjacent chunks to map local labels (`SPEAKER_00`, `SPEAKER_01`)
-to globally consistent ones. No upfront wait — you see results as soon as
-the first chunk finishes — but reconciliation can drift if a speaker is
-silent across an entire overlap region.
-
-## CLI options (full)
-
-```
-Source/diarization:
-  --model <name>           Whisper model (default: large-v3).
-  --diarize <backend>      pyannote_v3.0 | pyannote_v3.1 | reverb_v1 | reverb_v2
-                           (default: reverb_v2 — bundled, no internet needed).
-  --language <code>        Force a language (e.g. "en"). Auto-detect when omitted.
-  --num-speakers <n>       Hint when speaker count is known.
-  --min-speakers <n>       Lower bound on speaker count.
-  --max-speakers <n>       Upper bound on speaker count.
-  --speaker-label <text>   Replace the "SPEAKER" prefix in outputs (e.g. "S").
-  --project-name <name>    Override the auto-derived project folder name.
-
-Resource limits:
-  --device <auto|cpu|cuda>
-  --threads <n>
-  --compute-type <int8|float16|...>
-  --diarize-device <auto|cpu|cuda>
-
-Other:
-  --skip-estimate          Don't print the runtime estimate at the start.
-```
-
-## Models already bundled
-
-`tools/whisper/_models/` ships with:
-
-- `faster-whisper-medium` — Whisper transcription model (medium)
-- `reverb-diarization-v2` — Purfview's diarization model (works fully offline)
-
-Other models (`large-v3`, `pyannote_v3.1`, etc.) download on first use into
-`tools/whisper/_models/`.
+`--device`, `--threads`, `--compute-type`, `--diarize-device` all forward to
+faster-whisper-xxl. Run `node dist/cli.mjs --help` for the full flag list.
 
 ## Programmatic API
 
@@ -189,36 +99,46 @@ const result = await transcribe({
 console.log(result.txtPath, result.mdPath);
 ```
 
-## Editing project.yaml in your editor
+Also exported: `loadProjectMeta`, `mergeSpeakers`, `formatSpeakerTxt`,
+`formatMarkdown`, `stitchChunks`, `reconcileSpeakers` — useful if you want to
+post-process or reuse pieces.
 
-Each project's `project.yaml` is validated against
-`schemas/project.schema.json`. In VS Code, the recommended Red Hat YAML
-extension auto-loads the schema (configured via `.vscode/settings.json`),
-so you get inline descriptions, autocomplete, and type validation while
-editing any `projects/*/project.yaml`.
+## Project folder layout
 
-Other editors that support the `# yaml-language-server` modeline (Neovim,
-Helix, IntelliJ, etc.) pick up the schema automatically — every generated
-`project.yaml` starts with:
-
-```yaml
-# yaml-language-server: $schema=../../schemas/project.schema.json
+```
+projects/<title>/
+├── project.yaml                                # source, options, speakers — committed
+├── <title>.m4a                                 # downloaded audio — gitignored
+├── <title>.transcript.txt                      # final speaker-labeled — committed
+├── <title>.transcript.md                       # final speaker-labeled — committed
+├── <title>.transcript.in-progress.{txt,md,json} # rewritten per chunk while running
+└── temp/                                       # chunks, diarize dumps — gitignored
+    └── chunks/0001.m4a, 0001.json, …
 ```
 
-## See also
+`project.yaml` is validated against `schemas/project.schema.json` (the Red Hat
+YAML extension auto-loads it in VS Code, so you get hovers + autocomplete
+while editing).
 
-- `docs/embeddings-and-naming.md` — shelved roadmap for embedding-based
-  speaker reconciliation, `--diarize_dump`/`--return_embeddings` file
-  formats, and the speaker-naming feature.
+## Bundled bits
+
+`tools/whisper/_models/` ships with `faster-whisper-medium` and
+`reverb-diarization-v2` so the default config works fully offline. Other
+models (`large-v3`, `pyannote_v3.1`, etc.) download into the same dir on
+first use.
 
 ## Development
 
-This project uses [Vite+](https://viteplus.dev/guide/). See `CLAUDE.md` for
-the agent-facing review checklist.
-
-```bash
-vp install      # install dependencies
-vp check        # format, lint, type-check
-vp test         # run vitest
-vp pack         # build dist/
+```powershell
+vp install
+vp check       # format, lint, type-check
+vp test        # vitest
+vp pack        # build dist/
 ```
+
+The stitching/reconciliation logic has property-based invariant tests
+(`tests/stitch-invariants.test.ts`) that auto-run against any project under
+`projects/*/temp/chunks/` if present — handy for verifying changes against
+real data without re-transcribing.
+
+See `CLAUDE.md` for the agent-facing review checklist.

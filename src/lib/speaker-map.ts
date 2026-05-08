@@ -1,9 +1,5 @@
 import type { SpeakerTurn } from "./diarize-only.ts";
-import type {
-  TranscriptJson,
-  TranscriptSegment,
-  WordTimestamp,
-} from "./types.ts";
+import type { TranscriptJson, TranscriptSegment, WordTimestamp } from "./types.ts";
 
 /**
  * Decide which speaker turn a word belongs to.
@@ -13,10 +9,7 @@ import type {
  *   2. If it falls in a gap, return the closest turn's speaker (within 1 s).
  *   3. Otherwise, return undefined (caller decides what to do).
  */
-export function speakerForWord(
-  word: WordTimestamp,
-  turns: SpeakerTurn[],
-): string | undefined {
+export function speakerForWord(word: WordTimestamp, turns: SpeakerTurn[]): string | undefined {
   if (turns.length === 0) return undefined;
   const mid = (word.start + word.end) / 2;
   // Linear scan is fine for typical talk lengths (hundreds of turns).
@@ -26,10 +19,7 @@ export function speakerForWord(
   // Fallback: closest turn within 1 second.
   let best: { speaker: string; distance: number } | undefined;
   for (const turn of turns) {
-    const distance =
-      mid < turn.start ? turn.start - mid
-      : mid > turn.end ? mid - turn.end
-      : 0;
+    const distance = mid < turn.start ? turn.start - mid : mid > turn.end ? mid - turn.end : 0;
     if (!best || distance < best.distance) {
       best = { speaker: turn.speaker, distance };
     }
@@ -42,10 +32,7 @@ export function speakerForWord(
  * speaker is the majority vote of its words. If a segment has no words,
  * the segment's midpoint is used.
  */
-export function applySpeakers(
-  json: TranscriptJson,
-  turns: SpeakerTurn[],
-): TranscriptJson {
+export function applySpeakers(json: TranscriptJson, turns: SpeakerTurn[]): TranscriptJson {
   const segments: TranscriptSegment[] = json.segments.map((seg) => {
     const tally = new Map<string, number>();
     if (seg.words && seg.words.length > 0) {

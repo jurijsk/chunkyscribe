@@ -5,13 +5,7 @@ import path from "node:path";
 
 import { formatChunkTxt } from "./format.ts";
 import { resolveToolPaths } from "./paths.ts";
-import type {
-  ComputeType,
-  Device,
-  DiarizeBackend,
-  TranscriptJson,
-  WhisperModel,
-} from "./types.ts";
+import type { ComputeType, Device, DiarizeBackend, TranscriptJson, WhisperModel } from "./types.ts";
 
 export interface RunWhisperArgs {
   audioPath: string;
@@ -84,9 +78,7 @@ export function runWhisper(args: RunWhisperArgs): Promise<RunWhisperResult> {
     "-pp",
   ];
   // Always include json (we need it for stitching); de-dup user-supplied list.
-  const formats = Array.from(
-    new Set(["json", ...(outputFormats ?? ["txt"])]),
-  );
+  const formats = Array.from(new Set(["json", ...(outputFormats ?? ["txt"])]));
   cliArgs.splice(cliArgs.indexOf("--standard"), 0, "--output_format", ...formats);
   if (language) cliArgs.push("--language", language);
   if (numSpeakers !== undefined) cliArgs.push("--num_speakers", String(numSpeakers));
@@ -229,8 +221,7 @@ async function injectSpeakersFromDump(
       // Fall back to nearest turn within 1 s.
       let best: { speaker: string; d: number } | undefined;
       for (const t of turns) {
-        const d =
-          mid < t.start ? t.start - mid : mid > t.end ? mid - t.end : 0;
+        const d = mid < t.start ? t.start - mid : mid > t.end ? mid - t.end : 0;
         if (!best || d < best.d) best = { speaker: t.speaker, d };
       }
       if (best && best.d <= 1) chosen = best.speaker;
@@ -241,9 +232,7 @@ async function injectSpeakersFromDump(
     }
   }
   await writeFile(jsonPath, JSON.stringify(json, null, 2), "utf8");
-  process.stderr.write(
-    `  Injected speakers into ${patched}/${json.segments.length} segments.\n`,
-  );
+  process.stderr.write(`  Injected speakers into ${patched}/${json.segments.length} segments.\n`);
 }
 
 /**
@@ -251,13 +240,9 @@ async function injectSpeakersFromDump(
  * generated from the (now speaker-labeled) JSON. No-op when the JSON or .txt
  * doesn't exist (e.g. user requested formats that exclude .txt).
  */
-async function rewriteChunkTxtFromJson(
-  jsonPath: string,
-  txtPath: string,
-): Promise<void> {
+async function rewriteChunkTxtFromJson(jsonPath: string, txtPath: string): Promise<void> {
   if (!existsSync(jsonPath) || !existsSync(txtPath)) return;
   const json = JSON.parse(await readFile(jsonPath, "utf8")) as TranscriptJson;
   if (!Array.isArray(json.segments) || json.segments.length === 0) return;
   await writeFile(txtPath, formatChunkTxt(json), "utf8");
 }
-

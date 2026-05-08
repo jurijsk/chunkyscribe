@@ -105,9 +105,7 @@ function parseIntOrUndefined(value: string | undefined): number | undefined {
   return n;
 }
 
-function parseChunksFlag(
-  value: string | undefined,
-): "all" | number | undefined {
+function parseChunksFlag(value: string | undefined): "all" | number | undefined {
   if (value === undefined) return undefined;
   if (value === "all") return "all";
   if (value === "one") return 1;
@@ -118,9 +116,7 @@ function parseChunksFlag(
   return n;
 }
 
-function parseDiarizeMode(
-  value: string | undefined,
-): "global" | "per-chunk" | undefined {
+function parseDiarizeMode(value: string | undefined): "global" | "per-chunk" | undefined {
   if (value === undefined) return undefined;
   if (value !== "global" && value !== "per-chunk") {
     throw new Error(`--diarize-mode must be global | per-chunk, got "${value}"`);
@@ -133,7 +129,10 @@ function parseOutputFormats(
 ): ReadonlyArray<"json" | "srt" | "txt" | "vtt" | "tsv" | "lrc"> | undefined {
   if (value === undefined) return undefined;
   const allowed = new Set(["json", "srt", "txt", "vtt", "tsv", "lrc"]);
-  const parts = value.split(",").map((s) => s.trim()).filter(Boolean);
+  const parts = value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   for (const p of parts) {
     if (!allowed.has(p)) {
       throw new Error(`Invalid output format "${p}". Allowed: json, srt, txt, vtt, tsv, lrc.`);
