@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://video-to-text.local/schemas/project.schema.json",
+  "title": "video-to-text project.yaml",
+  "description": "Per-project metadata + persisted CLI options for the video-to-text pipeline. Generated and rewritten by the CLI on every run; hand-edits below the auto-generated header are kept until the next run.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "created_at",
+    "source"
+  ],
+  "properties": {
+    "created_at": {
+      "description": "ISO-8601 timestamp of the run that wrote this file (or the very first stub).",
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "description": "Where the audio came from. Either a YouTube URL or a local file path.",
+      "type": "object",
+      "oneOf": [
+        {
+          "title": "URL source",
+          "type": "object",
+          "required": [
+            "url"
+          ],
+          "properties": {
+            "url": {
+              "description": "Full YouTube (or other yt-dlp-supported) URL.",
+              "type": "string",
+              "format": "uri"
+            },
+            "title": {
+              "description": "Video title from yt-dlp metadata.",
+              "type": "string"
+            },
+            "duration": {
+              "description": "Human-readable audio duration, formatted as M:SS or H:MM:SS.",
+              "type": "string",
+              "pattern": "^\\d+(:\\d{2})+$"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "title": "Local file source",
+          "type": "object",
+          "required": [
+            "path"
+          ],
+          "properties": {
+            "path": {
+              "description": "Absolute path to the audio/video file on disk.",
+              "type": "string"
+            },
+            "title": {
+              "description": "Friendly title (defaults to file basename).",
+              "type": "string"
+            },
+            "duration": {
+              "description": "Human-readable audio duration, formatted as M:SS or H:MM:SS.",
+              "type": "string",
+              "pattern": "^\\d+(:\\d{2})+$"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "options": {
+      "description": "Persisted CLI options. Split into `pipeline` (orchestration; ours) and `whisper` (passthrough to faster-whisper-xxl).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pipeline": {
+          "description": "Orchestration settings owned by this tool. Not forwarded to whisper.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "project_name": {
+              "description": "Override for the project folder name. Default: derived from video title or file basename.",
+              "type": "string"
+            },
+            "chunked": {
+              "description": "Enable chunked, resumable transcription. Recommended for long audio on slow CPUs.",
+              "type": "boolean"
+            },
+            "chunk_seconds": {
+              "description": "Chunk length in seconds (default: 60). Each chunk is transcribed separately.",
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 600
+            },
+            "chunk_overlap": {
+              "description": "Overlap between adjacent chunks in seconds (default: 5). Used to dedup the seam between chunks.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 30
+            },
+            "diarize_mode": {
+              "description": "Where diarization runs in chunked mode. \"global\" runs once on full audio for stable speaker IDs (default). \"per-chunk\" runs inside each chunk and reconciles via the overlap region.",
+              "type": "string",
+              "enum": [
+                "global",
+                "per-chunk"
+              ]
+            },
+            "output_formats": {
+              "description": "Comma-separated list of per-chunk + raw whisper formats. JSON is always emitted regardless. Allowed: json, srt, txt, vtt, tsv, lrc. Default: \"txt\".",
+              "type": "string",
+              "examples": [
+                "txt",
+                "txt,srt",
+                "txt,srt,vtt"
+              ]
+            }
+          }
+        },
+        "whisper": {
+          "description": "Settings forwarded to faster-whisper-xxl as CLI flags.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "model": {
+              "description": "Whisper model name. \"large-v2\" is preferred for English; \"large-v3\" has multilingual breadth but more hallucinations. \"large-v3-turbo\" is a faster v3 variant.",
+              "type": "string",
+              "examples": [
+                "tiny",
+                "base",
+                "small",
+                "medium",
+                "large-v1",
+                "large-v2",
+                "large-v3",
+                "large-v3-turbo"
+              ]
+            },
+            "language": {
+              "description": "ISO 639-1 language code (e.g. \"en\"). Auto-detected on the first chunk and cached if omitted.",
+              "type": "string",
+              "examples": [
+                "en",
+                "fr",
+                "de",
+                "es",
+                "ja",
+                "zh"
+              ]
+            },
+            "num_speakers": {
+              "description": "Hint when speaker count is exactly known. Most accurate when set.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "min_speakers": {
+              "description": "Lower bound on speaker count. Ignored if num_speakers is set.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_speakers": {
+              "description": "Upper bound on speaker count. Ignored if num_speakers is set.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "speaker_label": {
+              "description": "Replace the \"SPEAKER\" prefix in outputs (e.g. \"S\" \u2192 \"S_00\", \"S_01\").",
+              "type": "string"
+            },
+            "device": {
+              "description": "Force a transcription device. \"auto\" picks CUDA when nvidia-smi reports a GPU, else CPU.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "cpu",
+                "cuda"
+              ]
+            },
+            "threads": {
+              "description": "Cap CPU threads for transcription. Default: min(cores, 4). Set 1 or 2 to keep the system responsive.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "compute_type": {
+              "description": "Quantization. \"int8\" is much faster on CPU with mild accuracy loss; \"float16\" is the GPU sweet spot; \"float32\" is the highest precision.",
+              "type": "string",
+              "enum": [
+                "default",
+                "auto",
+                "int8",
+                "int8_float16",
+                "int8_float32",
+                "int8_bfloat16",
+                "int16",
+                "float16",
+                "float32",
+                "bfloat16"
+              ]
+            },
+            "diarize": {
+              "description": "Diarization backend. \"reverb_v2\" is bundled and works fully offline. \"pyannote_v3.1\" is more accurate but downloads a separate model on first use.",
+              "type": "string",
+              "enum": [
+                "pyannote_v3.0",
+                "pyannote_v3.1",
+                "reverb_v1",
+                "reverb_v2"
+              ]
+            },
+            "diarize_device": {
+              "description": "Force a device for the diarization step.",
+              "type": "string",
+              "enum": [
+                "auto",
+                "cpu",
+                "cuda"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "speakers": {
+      "description": "Map of canonical speaker label → human-readable name. Auto-populated on first run with placeholders matching the labels (e.g. \"SPEAKER_00: SPEAKER_00\"). Edit the values to assign real names; on the next run the substituted names appear in the .txt and .md transcripts. Existing entries are preserved across runs; new canonicals are added with placeholders.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "examples": [
+        {
+          "SPEAKER_00": "Wes",
+          "SPEAKER_01": "Scott"
+        }
+      ]
+    },
+    "outputs": {
+      "description": "Relative paths to the files this run produced.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audio": {
+          "description": "Source/downloaded audio file.",
+          "type": "string"
+        },
+        "json": {
+          "description": "Stitched whole-file JSON (chunked mode) or raw whisper JSON (non-chunked).",
+          "type": "string"
+        },
+        "srt": {
+          "description": "SRT subtitles. Present only if \"srt\" is in pipeline.output_formats.",
+          "type": "string"
+        },
+        "txt": {
+          "description": "Raw whisper text output. Present only if \"txt\" is in pipeline.output_formats.",
+          "type": "string"
+        },
+        "transcript_txt": {
+          "description": "Speaker-labeled plain-text transcript.",
+          "type": "string"
+        },
+        "transcript_md": {
+          "description": "Speaker-labeled Markdown transcript with metadata header.",
+          "type": "string"
+        }
+      }
+    }
+  }
+}

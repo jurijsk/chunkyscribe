@@ -1,7 +1,7 @@
 {
   "name": "video-to-text",
   "version": "0.0.0",
-  "description": "A starter for creating a TypeScript package.",
+  "description": "Transcribe YouTube URLs and local audio/video files with speaker separation.",
   "homepage": "https://github.com/author/library#readme",
   "bugs": {
     "url": "https://github.com/author/library/issues"
@@ -21,6 +21,7 @@
   },
   "exports": {
     ".": "./dist/index.mjs",
+    "./cli": "./dist/cli.mjs",
     "./package.json": "./package.json"
   },
   "publishConfig": {

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\('lang:',d.get\\('language'\\),'segs:',len\\(d['segments']\\)\\); [print\\(f\\\\\"{s['start']:6.2f}-{s['end']:6.2f} [{s.get\\('speaker','?'\\)}] {s['text'][:80]}\\\\\"\\) for s in d['segments']]\")",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); [print\\(f\\\\\"{s['start']:6.2f}-{s['end']:6.2f} [{s.get\\('speaker','?'\\)}] {s['text'][:80]}\\\\\"\\) for s in d['segments']]\")",
+      "Bash(python -c \"import json,sys; d=json.load\\(sys.stdin\\); s=d['segments'][0]; print\\('keys:', list\\(s.keys\\(\\)\\)\\); print\\('words sample:', s.get\\('words', []\\)[:5] if s.get\\('words'\\) else 'NONE'\\)\")",
+      "Bash(python)",
+      "Bash(npx vp *)",
+      "Bash(git stash *)",
+      "Bash(node --experimental-strip-types scripts/restitch-project.mjs \"projects/Writing Maintainable CSS\")"
+    ]
+  }
+}

@@ -6,5 +6,18 @@
   "editor.formatOnSaveMode": "file",
   "editor.codeActionsOnSave": {
     "source.fixAll.oxc": "explicit"
-  }
+  },
+  "chat.tools.terminal.autoApprove": {
+    ".\\transcribe.cmd": true
+  },
+  "yaml.schemas": {
+    "./schemas/project.schema.json": [
+      "projects/*/project.yaml",
+      "projects/**/project.yaml"
+    ]
+  },
+  "yaml.format.enable": true,
+  "yaml.completion": true,
+  "yaml.validate": true,
+  "yaml.hover": true
 }
