@@ -198,37 +198,6 @@
           "SPEAKER_01": "Scott"
         }
       ]
-    },
-    "outputs": {
-      "description": "Relative paths to the files this run produced.",
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "audio": {
-          "description": "Source/downloaded audio file.",
-          "type": "string"
-        },
-        "json": {
-          "description": "Stitched whole-file JSON (chunked mode) or raw whisper JSON (non-chunked).",
-          "type": "string"
-        },
-        "srt": {
-          "description": "SRT subtitles. Present only if \"srt\" is in pipeline.output_formats.",
-          "type": "string"
-        },
-        "txt": {
-          "description": "Raw whisper text output. Present only if \"txt\" is in pipeline.output_formats.",
-          "type": "string"
-        },
-        "transcript_txt": {
-          "description": "Speaker-labeled plain-text transcript.",
-          "type": "string"
-        },
-        "transcript_md": {
-          "description": "Speaker-labeled Markdown transcript with metadata header.",
-          "type": "string"
-        }
-      }
     }
   }
 }

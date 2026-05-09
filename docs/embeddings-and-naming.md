@@ -239,7 +239,7 @@ User workflow:
 1. Run a transcription, get `SPEAKER_00`/`SPEAKER_01` in the outputs.
 2. Listen to one identifiable utterance from each, write `name:` in
    `speakers.yaml`.
-3. Re-run any post-processing step → `.speakers.txt` and `.speakers.md`
+3. Re-run any post-processing step → `.transcript.txt` and `.transcript.md`
    substitute the human names in place of `SPEAKER_xx`.
 4. **Cross-project memory**: at run start, scan
    `projects/*/speakers.yaml` for centroids. New chunks' centroids are

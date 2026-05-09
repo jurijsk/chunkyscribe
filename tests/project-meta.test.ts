@@ -4,7 +4,6 @@ import {
   loadProjectMeta,
   mergeSpeakers,
   parseProjectYaml,
-  relativizeForMeta,
   renderProjectYaml,
 } from "../src/lib/project-meta.ts";
 
@@ -21,14 +20,6 @@ describe("renderProjectYaml", () => {
         pipeline: { chunked: true, chunkSeconds: 60, chunkOverlap: 5 },
         whisper: { model: "large-v3", diarize: "reverb_v2", language: "en" },
       },
-      outputs: {
-        audio: "./audio.m4a",
-        json: "./audio.json",
-        srt: "./audio.srt",
-        txt: "./audio.txt",
-        transcriptTxt: "./audio.transcript.txt",
-        transcriptMd: "./audio.transcript.md",
-      },
     });
 
     expect(yaml).toMatch(/^# yaml-language-server/);
@@ -36,7 +27,7 @@ describe("renderProjectYaml", () => {
     expect(yaml).toContain('title: "Title with: a colon"');
     expect(yaml).toContain('duration: "1:02:05"');
     expect(yaml).toContain("model: large-v3");
-    expect(yaml).toContain("transcript_md: ./audio.transcript.md");
+    expect(yaml).not.toMatch(/\noutputs:/);
   });
 
   test("file source: minimal metadata, undefined fields are omitted", () => {
@@ -63,13 +54,6 @@ describe("renderProjectYaml", () => {
     });
     expect(yaml).toContain('title: "yes"');
     expect(yaml).toContain('model: "123"');
-  });
-});
-
-describe("relativizeForMeta", () => {
-  test("returns ./relative form for paths inside the project dir", () => {
-    expect(relativizeForMeta("/a/b", "/a/b/c.txt")).toBe("./c.txt");
-    expect(relativizeForMeta("/a/b", "/a/b/sub/c.txt")).toBe("./sub/c.txt");
   });
 });
 

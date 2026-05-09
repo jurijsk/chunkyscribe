@@ -7,8 +7,9 @@ tools/
 # Build output
 dist/
 
-# Per-project: keep deliverables (project.yaml, transcripts, hand-authored
-# notes), drop bulk audio + temporary chunk/diarization state.
+# Per-project: keep deliverables (project.yaml, transcript .txt/.md,
+# hand-authored notes), drop bulk audio, the bulky stitched JSON, and
+# temporary chunk/diarization state.
 projects/*/temp/
 projects/*/*.m4a
 projects/*/*.mp3
@@ -20,5 +21,11 @@ projects/*/*.mp4
 projects/*/*.mkv
 projects/*/*.flac
 projects/*/*.ogg
+projects/*/*.json
 projects/2004 - Facilitating the Evolution of our Collective IQITC.AC2004-DougEngelbart
 projects/test_engelbart/
+
+# Claude Code per-machine permission grants. The shared baseline lives in
+# .claude/settings.json and is committed; this local file accumulates
+# one-off allows that shouldn't be shared.
+.claude/settings.local.json

@@ -15,7 +15,6 @@ import {
   type SpeakersMeta,
   loadProjectMeta,
   mergeSpeakers,
-  relativizeForMeta,
   writeProjectMeta,
 } from "./lib/project-meta.ts";
 import type { TranscribeOptions, TranscribeResult, TranscriptJson } from "./lib/types.ts";
@@ -231,7 +230,6 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
       source,
       speakers: preservedSpeakers,
       options: buildOptionsSnapshot(),
-      outputs: { audio: relativizeForMeta(projectDir, audioPath) },
     });
     return {
       projectDir,
@@ -258,7 +256,6 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
         source,
         speakers: mergedSpeakers,
         options: buildOptionsSnapshot(chunkedResult.detectedLanguage),
-        outputs: { audio: relativizeForMeta(projectDir, audioPath) },
       });
       process.stdout.write(
         `\n${chunkedResult.processedThisRun} chunk(s) done this run, ${chunkedResult.pendingAfterRun} still pending.\n` +
@@ -277,18 +274,6 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
       source,
       speakers: mergedSpeakers,
       options: buildOptionsSnapshot(chunkedResult.detectedLanguage),
-      outputs: {
-        audio: relativizeForMeta(projectDir, audioPath),
-        json: chunkedResult.finalJsonPath
-          ? relativizeForMeta(projectDir, chunkedResult.finalJsonPath)
-          : undefined,
-        transcriptTxt: chunkedResult.finalTxtPath
-          ? relativizeForMeta(projectDir, chunkedResult.finalTxtPath)
-          : undefined,
-        transcriptMd: chunkedResult.finalMdPath
-          ? relativizeForMeta(projectDir, chunkedResult.finalMdPath)
-          : undefined,
-      },
     });
     return {
       projectDir,
@@ -352,14 +337,6 @@ export async function transcribe(cliOptions: TranscribeOptions): Promise<Transcr
     source,
     speakers: mergedSpeakers,
     options: buildOptionsSnapshot(json.language),
-    outputs: {
-      audio: relativizeForMeta(projectDir, audioPath),
-      json: relativizeForMeta(projectDir, whisper.jsonPath),
-      srt: relativizeForMeta(projectDir, whisper.srtPath),
-      txt: relativizeForMeta(projectDir, whisper.txtPath),
-      transcriptTxt: relativizeForMeta(projectDir, txtPath),
-      transcriptMd: relativizeForMeta(projectDir, mdPath),
-    },
   };
   await writeProjectMeta(projectDir, finalMeta);
 

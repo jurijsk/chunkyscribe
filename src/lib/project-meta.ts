@@ -30,15 +30,6 @@ export interface SourceMetaFile {
 
 export type SourceMeta = SourceMetaUrl | SourceMetaFile;
 
-export interface OutputsMeta {
-  audio?: string;
-  json?: string;
-  srt?: string;
-  txt?: string;
-  transcriptTxt?: string;
-  transcriptMd?: string;
-}
-
 /** Pipeline-level settings (orchestration, output shape) — these belong to us. */
 export interface PipelineMeta {
   projectName?: string;
@@ -114,7 +105,6 @@ export interface ProjectMeta {
   /** Snapshot of CLI options used to start this run. Saved so a later run
    *  can resume with the same configuration. */
   options?: RunOptionsMeta;
-  outputs?: OutputsMeta;
 }
 
 /**
@@ -190,7 +180,6 @@ export function renderProjectYaml(meta: ProjectMeta): string {
     source: sourceToYaml(meta.source),
     speakers: meta.speakers ? speakersToYaml(meta.speakers) : undefined,
     options: meta.options ? optionsToYaml(meta.options) : undefined,
-    outputs: meta.outputs ? outputsToYaml(meta.outputs) : undefined,
   };
   const body = emitObject(root, 0);
   return (
@@ -225,28 +214,11 @@ function speakersToYaml(s: SpeakersMeta): YamlObject {
   return out;
 }
 
-function outputsToYaml(o: OutputsMeta): YamlObject {
-  return {
-    audio: o.audio,
-    json: o.json,
-    srt: o.srt,
-    txt: o.txt,
-    transcript_txt: o.transcriptTxt,
-    transcript_md: o.transcriptMd,
-  };
-}
-
 /** Write `project.yaml` into `projectDir`. */
 export async function writeProjectMeta(projectDir: string, meta: ProjectMeta): Promise<string> {
   const dest = path.join(projectDir, PROJECT_YAML_FILENAME);
   await writeFile(dest, renderProjectYaml(meta), "utf8");
   return dest;
-}
-
-/** Convert an absolute path to a `./relative` path for project.yaml entries. */
-export function relativizeForMeta(projectDir: string, absPath: string): string {
-  const rel = path.relative(projectDir, absPath).replaceAll("\\", "/");
-  return rel.startsWith(".") ? rel : `./${rel}`;
 }
 
 /** outputFormats is persisted as a comma string in YAML. The runtime shape

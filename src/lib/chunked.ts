@@ -241,52 +241,25 @@ export async function runChunked(args: ChunkedRunArgs): Promise<ChunkedRunResult
     };
   }
 
-  // Stitch + apply speakers + write final outputs.
+  // Stitch + apply speakers + write final outputs. The same builder is used
+  // for partial writes during the run; calling it with partial:false flips
+  // the suffix from `.transcript.in-progress.*` to `.transcript.*` and deletes
+  // the in-progress files so there's exactly one canonical artifact per format.
   process.stdout.write(`\n=== Step 4/4: Stitching ${plans.length} chunks ===\n`);
-  const inputs: ChunkInput[] = await Promise.all(
-    plans.map(async (p) => ({
-      index: p.index,
-      globalStart: p.start,
-      globalEnd: p.end,
-      json: JSON.parse(await readFile(jsonPathForChunk(p), "utf8")) as TranscriptJson,
-    })),
-  );
-  let chunksForStitch = inputs;
-  if (diarizeMode === "per-chunk") {
-    const reconcileInputs: ReconcileChunk[] = inputs.map((c) => ({
-      index: c.index,
-      globalStart: c.globalStart,
-      globalEnd: c.globalEnd,
-      segments: c.json.segments,
-    }));
-    const reconcile = reconcileSpeakers(reconcileInputs, {
-      numSpeakers: options.numSpeakers,
-    });
-    process.stdout.write(
-      `  Reconciled ${reconcile.canonicalCount} canonical speaker(s) across ${inputs.length} chunks.\n`,
-    );
-    chunksForStitch = inputs.map((c) => ({
-      ...c,
-      json: {
-        ...c.json,
-        segments: applyReconciliation(c.json.segments, c.index, reconcile.mapping),
-      },
-    }));
-  }
-  const stitched = stitchChunks(chunksForStitch);
-  const final = diarizeMode === "global" ? applySpeakers(stitched, turns) : stitched;
-
-  const audioBase = path.basename(audioPath, path.extname(audioPath));
-  const finalJsonPath = path.join(projectDir, `${audioBase}.json`);
-  const finalTxtPath = path.join(projectDir, `${audioBase}.speakers.txt`);
-  const finalMdPath = path.join(projectDir, `${audioBase}.speakers.md`);
-
-  await writeFile(finalJsonPath, JSON.stringify(final, null, 2), "utf8");
-  await writeFile(finalTxtPath, formatSpeakerTxt(final, speakers), "utf8");
-  await writeFile(
-    finalMdPath,
-    formatMarkdown(final, { title: audioBase, model, diarize: diarizeBackend, speakers }),
-    "utf8",
+  const finalOutputs = await buildAndWriteStitchedOutputs({
+    plans,
+    projectDir,
+    audioBaseName: audioBaseEarly,
+    diarizeMode,
+    turns,
+    diarizeBackend,
+    model,
+    numSpeakers: options.numSpeakers,
+    speakers,
+    partial: false,
+  });
+  process.stdout.write(
+    `  Wrote ${path.basename(finalOutputs.mdPath)} (${finalOutputs.canonicalSpeakers.length} canonical speaker(s)).\n`,
   );
 
   return {
@@ -295,10 +268,10 @@ export async function runChunked(args: ChunkedRunArgs): Promise<ChunkedRunResult
     processedThisRun,
     pendingAfterRun: 0,
     detectedLanguage: effectiveLanguage,
-    canonicalSpeakers: collectCanonicalSpeakers(final.segments),
-    finalJsonPath,
-    finalTxtPath,
-    finalMdPath,
+    canonicalSpeakers: finalOutputs.canonicalSpeakers,
+    finalJsonPath: finalOutputs.jsonPath,
+    finalTxtPath: finalOutputs.txtPath,
+    finalMdPath: finalOutputs.mdPath,
   };
 }
 
